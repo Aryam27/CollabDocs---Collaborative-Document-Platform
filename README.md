@@ -121,6 +121,18 @@ POST /api/workspaces/<workspace_uuid>/members/
 { "user": "<user_uuid>", "role": "editor" }
 ```
 
+**Create a comment** (top-level, or pass `parent` to reply)
+```json
+POST /api/comments/
+{ "document": "<document_uuid>", "author": "<user_uuid>", "content": "Looks good to me." }
+```
+
+**Create a tag** (duplicate name returns 409)
+```json
+POST /api/tags/
+{ "name": "python", "actor": "<user_uuid>" }
+```
+
 **Create document**
 ```json
 POST /api/documents/
@@ -137,6 +149,9 @@ POST /api/documents/
 - `GET /api/users/?search=&created_after=YYYY-MM-DD&created_before=YYYY-MM-DD`
 - `GET /api/workspaces/?name=&is_active=true&owner=<uuid>&member=<uuid>&min_members=2&created_after=&created_before=`
 - `GET /api/workspaces/{id}/members/?role=admin,editor&joined_after=YYYY-MM-DD&search=`
+- `GET /api/comments/?document=<uuid>&author=<uuid>&search=&created_after=YYYY-MM-DD&created_before=YYYY-MM-DD`
+- `GET /api/tags/?name=py`
+- `GET /api/audit-logs/?actor=<uuid>&start=YYYY-MM-DD&end=YYYY-MM-DD&model_name=Comment&action=created`
 
 ### Error format
 Every error returns JSON with an `error` message and the correct status code:
@@ -153,10 +168,13 @@ Every error returns JSON with an `error` message and the correct status code:
 | IntegrityError -> 409 on duplicate member | `WorkspaceViewSet._add_member` |
 | DoesNotExist handled explicitly | `_get_workspace_or_404`, `_add_member`, `core/exceptions.py` |
 | `annotate()` / `aggregate()` with Count | workspace detail, summary, document stats |
-| `select_related` | workspace queryset, member list |
-| `values_list()` | `?member=` filter, summary breakdowns |
-| Custom validation | `UserSerializer` (email/phone), `WorkspaceSerializer` (name/owner), `AddMemberSerializer` |
-| SerializerMethodField | `full_name`, `member_count`, comment `replies` |
+| `select_related` | workspace queryset, member list, comment list, audit log list |
+| `values_list()` | `?member=` filter, summary breakdowns, parent-document check on comments |
+| Custom validation | `UserSerializer` (email/phone), `WorkspaceSerializer` (name/owner), `CommentWriteSerializer` (content + same-document parent), `TagSerializer` (name) |
+| SerializerMethodField | `full_name`, `member_count`, comment `replies`, tag `document_count` |
+| Comment + AuditLog in one `transaction.atomic()` | `CommentViewSet.create` |
+| Tag + AuditLog in one `transaction.atomic()`, duplicate name -> 409 | `TagViewSet.create` |
+| Audit log list filters (`actor`, `timestamp__gte`, `timestamp__lte`) | `AuditLogViewSet` |
 | Request logging middleware | `core/middleware.py`, registered in `settings.MIDDLEWARE` |
 | post_save signal -> AuditLog | `core/signals.py`, connected in `CoreConfig.ready()` |
 
@@ -170,9 +188,14 @@ The response shows `"workspace_exists_after_rollback": false`, and the console p
 
 ---
 
+---
+
 ## Screenshots
 
-All endpoints were tested in Postman. Screenshots are in `docs/screenshots/`.
+P1–P3 endpoint screenshots from Postman are in `docs/screenshots/`. P4 requests
+are included in the collection and were verified locally against PostgreSQL with
+Django REST Framework's API client. The screenshots below show the P4 Postman
+checks, including the expected validation and duplicate-conflict responses.
 
 ### Users
 | Request | Screenshot |
@@ -203,6 +226,25 @@ All endpoints were tested in Postman. Screenshots are in `docs/screenshots/`.
 | Get document stats (200) | ![Get document stats](docs/screenshots/documents_ss/05_document_stats.png) |
 | Get document with non-existing document ID (404) | ![Get document with non-existing document ID](docs/screenshots/documents_ss/06_non-exixting_documentid.png) |
 
+### Comments
+| Request | Screenshot |
+|---|---|
+| Create top-level comment (201) | ![Create top-level comment](docs/screenshots/comments/01_create_top_level_comment_201.png) |
+| Create reply (201) | ![Create reply](docs/screenshots/comments/02_create_reply_201.png) |
+| List threaded comments (200) | ![List threaded comments](docs/screenshots/comments/03_list_threaded_comments_200.png) |
+| Reject reply to a different document (400) | ![Reject cross-document reply](docs/screenshots/comments/04_reject_cross_document_reply_400.png) |
+
+### Tags
+| Request | Screenshot |
+|---|---|
+| Create tag (201) | ![Create tag](docs/screenshots/tags/01_create_tag_201.png) |
+| Reject duplicate tag (409) | ![Reject duplicate tag](docs/screenshots/tags/02_duplicate_tag_409.png) |
+
+### Audit Logs
+| Request | Screenshot |
+|---|---|
+| List logs filtered by actor and date range (200) | ![Audit logs filtered by actor and date](docs/screenshots/audit_logs/01_list_actor_date_filter_200.png) |
+
 ---
 
 ## Team
@@ -210,5 +252,5 @@ All endpoints were tested in Postman. Screenshots are in `docs/screenshots/`.
 |---|---|
 | Aryam Shrivastava | Project setup, all models and migrations, middleware, Users and Workspaces APIs |
 | Ishwari Kulkarni | Document API |
-| Mukul Gharpure | _to be updated_ |
+| Mukul Gharpure | Comments, Tags, and Audit Log APIs, Postman collection |
 | Mandavi Srivastava | _to be updated_ |
