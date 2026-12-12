@@ -382,19 +382,29 @@
       "name": "Documents",
       "item": [
         {
-          "name": "Create document",
+          "name": "Create document (atomic + v1)",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "description": "P3 endpoint. Sample body: creates the document and version 1 in one transaction. saved_by / created_by are user ids in the body (no login).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/documents/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "documents", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Project Brief\",\n  \"content\": \"First draft of the brief.\",\n  \"workspace\": \"{{workspace_id}}\",\n  \"created_by\": \"{{user_id}}\",\n  \"status\": \"draft\"\n}"
+              "raw": "{\n  \"title\": \"API Spec Draft\",\n  \"content\": \"Initial draft for collaboration notes.\",\n  \"status\": \"draft\",\n  \"workspace\": \"{{workspace_id}}\",\n  \"created_by\": \"{{user_id}}\"\n}"
             }
           },
           "event": [
@@ -403,6 +413,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
                   "if (pm.response.code === 201) { pm.collectionVariables.set('document_id', pm.response.json().id); }"
                 ]
               }
@@ -410,62 +421,128 @@
           ]
         },
         {
-          "name": "Update document",
-          "request": {
-            "method": "PUT",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "description": "P3 endpoint. Each save creates a new DocumentVersion (version_number = existing count + 1) inside the same transaction.",
-            "url": {
-              "raw": "{{base_url}}/api/documents/{{document_id}}/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "documents", "{{document_id}}", ""]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Project Brief\",\n  \"content\": \"Second draft, after review.\",\n  \"status\": \"published\",\n  \"saved_by\": \"{{user_id}}\"\n}"
-            }
-          }
-        },
-        {
-          "name": "List documents",
+          "name": "List documents (filters + search)",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "description": "P3 endpoint. Filters: workspace, status, tag, and title search.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{base_url}}/api/documents/?workspace={{workspace_id}}&status=draft&tag=python&search=brief",
-              "host": ["{{base_url}}"],
-              "path": ["api", "documents", ""],
+              "raw": "{{base_url}}/api/documents/?workspace={{workspace_id}}&status=draft&search=API",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                ""
+              ],
               "query": [
-                {"key": "workspace", "value": "{{workspace_id}}"},
-                {"key": "status", "value": "draft"},
-                {"key": "tag", "value": "python"},
-                {"key": "search", "value": "brief"}
+                {
+                  "key": "workspace",
+                  "value": "{{workspace_id}}"
+                },
+                {
+                  "key": "status",
+                  "value": "draft"
+                },
+                {
+                  "key": "search",
+                  "value": "API"
+                }
               ]
             }
           }
         },
         {
-          "name": "List document versions",
+          "name": "Update document (new version)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/documents/{{document_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{document_id}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"API Spec Draft v2\",\n  \"content\": \"Updated with endpoint test matrix.\",\n  \"status\": \"published\",\n  \"saved_by\": \"{{user2_id}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get document versions",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/documents/{{document_id}}/versions/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "documents", "{{document_id}}", "versions", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{document_id}}",
+                "versions",
+                ""
+              ]
             }
           }
         },
         {
-          "name": "Document stats",
+          "name": "Get document stats",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/documents/{{document_id}}/stats/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "documents", "{{document_id}}", "stats", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{document_id}}",
+                "stats",
+                ""
+              ]
             }
           }
         },
@@ -473,16 +550,28 @@
           "name": "Add tags to document",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "description": "P3 endpoint. Attaches existing tags to the document.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/documents/{{document_id}}/tags/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "documents", "{{document_id}}", "tags", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{document_id}}",
+                "tags",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tags\": [\"{{tag_id}}\"]\n}"
+              "raw": "{\n  \"tag_ids\": [\n    \"{{tag_id}}\"\n  ]\n}"
             }
           }
         }
@@ -495,11 +584,22 @@
           "name": "Create top-level comment",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/comments/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "comments", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
@@ -522,11 +622,22 @@
           "name": "Create reply",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/comments/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "comments", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
@@ -538,11 +649,22 @@
           "name": "Create comment - blank content (400)",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/comments/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "comments", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
@@ -554,11 +676,22 @@
           "name": "Create comment - missing document (404)",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/comments/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "comments", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
@@ -570,12 +703,23 @@
           "name": "Create reply - parent on another document (400)",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "description": "parent must be a comment on a different document than document_id. Expect 400.",
             "url": {
               "raw": "{{base_url}}/api/comments/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "comments", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
@@ -587,13 +731,27 @@
           "name": "List threaded comments",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/comments/?document={{document_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "comments", ""],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                ""
+              ],
               "query": [
-                {"key": "document", "value": "{{document_id}}"}
+                {
+                  "key": "document",
+                  "value": "{{document_id}}"
+                }
               ]
             }
           }
@@ -602,11 +760,22 @@
           "name": "List comments - missing document param (400)",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/comments/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "comments", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                ""
+              ]
             }
           }
         }
@@ -619,11 +788,22 @@
           "name": "Create tag",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/tags/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "tags", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tags",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
@@ -646,11 +826,22 @@
           "name": "Create duplicate tag (409)",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/tags/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "tags", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tags",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
@@ -662,11 +853,22 @@
           "name": "Create tag - name too short (400)",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/tags/",
-              "host": ["{{base_url}}"],
-              "path": ["api", "tags", ""]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tags",
+                ""
+              ]
             },
             "body": {
               "mode": "raw",
@@ -678,13 +880,27 @@
           "name": "List tags",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/tags/?name=py",
-              "host": ["{{base_url}}"],
-              "path": ["api", "tags", ""],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tags",
+                ""
+              ],
               "query": [
-                {"key": "name", "value": "py"}
+                {
+                  "key": "name",
+                  "value": "py"
+                }
               ]
             }
           }
@@ -698,15 +914,35 @@
           "name": "List audit logs",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/audit-logs/?actor={{user_id}}&start=2020-01-01&end=2030-12-31",
-              "host": ["{{base_url}}"],
-              "path": ["api", "audit-logs", ""],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs",
+                ""
+              ],
               "query": [
-                {"key": "actor", "value": "{{user_id}}"},
-                {"key": "start", "value": "2020-01-01"},
-                {"key": "end", "value": "2030-12-31"}
+                {
+                  "key": "actor",
+                  "value": "{{user_id}}"
+                },
+                {
+                  "key": "start",
+                  "value": "2020-01-01"
+                },
+                {
+                  "key": "end",
+                  "value": "2030-12-31"
+                }
               ]
             }
           }
@@ -715,14 +951,31 @@
           "name": "List audit logs by model",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/audit-logs/?model_name=Comment&action=created",
-              "host": ["{{base_url}}"],
-              "path": ["api", "audit-logs", ""],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs",
+                ""
+              ],
               "query": [
-                {"key": "model_name", "value": "Comment"},
-                {"key": "action", "value": "created"}
+                {
+                  "key": "model_name",
+                  "value": "Comment"
+                },
+                {
+                  "key": "action",
+                  "value": "created"
+                }
               ]
             }
           }
@@ -731,13 +984,27 @@
           "name": "List audit logs - bad date (400)",
           "request": {
             "method": "GET",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/audit-logs/?start=not-a-date",
-              "host": ["{{base_url}}"],
-              "path": ["api", "audit-logs", ""],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "audit-logs",
+                ""
+              ],
               "query": [
-                {"key": "start", "value": "not-a-date"}
+                {
+                  "key": "start",
+                  "value": "not-a-date"
+                }
               ]
             }
           }
