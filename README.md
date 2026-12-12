@@ -188,27 +188,14 @@ The response shows `"workspace_exists_after_rollback": false`, and the console p
 
 ---
 
-## Demo video script (5–10 minutes)
-
-Record the screen with the Postman app and the Django console both visible. Speak through these steps in order.
-
-1. **Setup (30s).** Show `.env.example` (not the real `.env`), then `python manage.py runserver`. Point at a `[RequestLog]` line so the middleware is obvious before the first real call.
-2. **User (30s).** `POST /api/users/` with a valid body. Then the invalid-email request and show the 400 `error` message.
-3. **Atomic rollback (90s).** `POST /api/workspaces/?simulate_failure=true`. Show the 500 body with `"workspace_exists_after_rollback": false` and the console line `[Atomic] ROLLBACK`. Then create the workspace for real (201) and show the owner is already an admin member.
-4. **Aggregation (60s).** `GET /api/workspaces/{id}/summary/`. Read out `document_count`, `member_count`, and `total_comments`.
-5. **Comments (90s).** Create a document first (P3's `POST /api/documents/`, or a row inserted for the demo). `POST /api/comments/` as a top-level comment, then again with `parent` set to that comment's id. `GET /api/comments/?document={id}` and show the reply nested under `replies`. Send one reply whose parent belongs to a different document and show the 400.
-6. **Tags (45s).** `POST /api/tags/` with `"name": "python"`. Repeat it and show the 409.
-7. **Audit log from our own write (45s).** `GET /api/audit-logs/?actor={user_id}&start=2020-01-01&end=2030-12-31`. Show the `Comment` and `Tag` rows written in the same transaction as those creates. The console should already have printed `[Atomic] Comment ... and its AuditLog will commit together`.
-8. **Audit log from the Document signal (60s, needs P3).** `PUT /api/documents/{id}/` to change the content. Then refresh `GET /api/audit-logs/?model_name=Document` and show a new row with `action` `updated`. Say that `signals.py` wrote it from `post_save`, using the create-vs-update flag captured in `pre_save`.
-9. **Middleware recap (20s).** Scroll the console and point at method, path, status, and milliseconds on the requests you just sent.
-
-Step 8 is the only part that waits on P3. Steps 1–7 can be recorded as soon as this branch is running.
-
 ---
 
 ## Screenshots
 
-All endpoints were tested in Postman. Screenshots are in `docs/screenshots/`.
+P1–P3 endpoint screenshots from Postman are in `docs/screenshots/`. P4 requests
+are included in the collection and were verified locally against PostgreSQL with
+Django REST Framework's API client. The screenshots below show the P4 Postman
+checks, including the expected validation and duplicate-conflict responses.
 
 ### Users
 | Request | Screenshot |
@@ -239,6 +226,25 @@ All endpoints were tested in Postman. Screenshots are in `docs/screenshots/`.
 | Get document stats (200) | ![Get document stats](docs/screenshots/documents_ss/05_document_stats.png) |
 | Get document with non-existing document ID (404) | ![Get document with non-existing document ID](docs/screenshots/documents_ss/06_non-exixting_documentid.png) |
 
+### Comments
+| Request | Screenshot |
+|---|---|
+| Create top-level comment (201) | ![Create top-level comment](docs/screenshots/comments/01_create_top_level_comment_201.png) |
+| Create reply (201) | ![Create reply](docs/screenshots/comments/02_create_reply_201.png) |
+| List threaded comments (200) | ![List threaded comments](docs/screenshots/comments/03_list_threaded_comments_200.png) |
+| Reject reply to a different document (400) | ![Reject cross-document reply](docs/screenshots/comments/04_reject_cross_document_reply_400.png) |
+
+### Tags
+| Request | Screenshot |
+|---|---|
+| Create tag (201) | ![Create tag](docs/screenshots/tags/01_create_tag_201.png) |
+| Reject duplicate tag (409) | ![Reject duplicate tag](docs/screenshots/tags/02_duplicate_tag_409.png) |
+
+### Audit Logs
+| Request | Screenshot |
+|---|---|
+| List logs filtered by actor and date range (200) | ![Audit logs filtered by actor and date](docs/screenshots/audit_logs/01_list_actor_date_filter_200.png) |
+
 ---
 
 ## Team
@@ -246,5 +252,5 @@ All endpoints were tested in Postman. Screenshots are in `docs/screenshots/`.
 |---|---|
 | Aryam Shrivastava | Project setup, all models and migrations, middleware, Users and Workspaces APIs |
 | Ishwari Kulkarni | Document API |
-| Mukul Gharpure | Comments, Tags, and Audit Log APIs, Postman collection, demo script |
+| Mukul Gharpure | Comments, Tags, and Audit Log APIs, Postman collection |
 | Mandavi Srivastava | _to be updated_ |
