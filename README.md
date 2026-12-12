@@ -1,0 +1,166 @@
+# CollabDocs: Collaborative Document Platform (Backend API)
+
+A simplified Notion / Google Docs backend built with **Django REST Framework** and **PostgreSQL**.
+Users create workspaces, invite collaborators with roles, write versioned documents, leave threaded
+comments, tag documents, and every important action is recorded in an audit log.
+
+> **Demo video:** _add Loom / Google Drive link here_
+> **Postman collection:** `CollabDocs.postman_collection.json` (repository root)
+
+---
+
+## Tech stack
+- Python 3.10+ (tested on 3.13)
+- Django 5.2 LTS, Django REST Framework 3.16
+- PostgreSQL 14+
+- python-dotenv for configuration
+
+## Project structure
+```
+collabdocs/            Django project (settings, root urls)
+core/
+  models.py            all 8 models
+  middleware.py        request logging middleware
+  signals.py           Document post_save -> AuditLog
+  exceptions.py        JSON error handler (404 / 409 / 400)
+  serializers/         one file per domain
+  views/               one ViewSet file per domain
+  urls.py              DefaultRouter
+  migrations/
+```
+
+## Setup
+
+### 1. Clone and create a virtual environment
+```bash
+git clone https://github.com/Aryam27/CollabDocs---Collaborative-Document-Platform.git
+cd CollabDocs---Collaborative-Document-Platform
+python -m venv venv
+# Windows
+venv\Scripts\activate
+# macOS / Linux
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Create the PostgreSQL database
+```sql
+-- in psql or pgAdmin
+CREATE DATABASE collabdocs;
+```
+
+### 3. Configure environment variables
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+```
+Edit `.env` and set `SECRET_KEY`, `DB_USER` and `DB_PASSWORD`. **Never commit `.env`.**
+
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | Django secret key |
+| `DEBUG` | `True` for local development |
+| `ALLOWED_HOSTS` | Comma-separated hosts |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | PostgreSQL connection |
+| `ALLOW_FAILURE_SIMULATION` | Enables the rollback demo (`?simulate_failure=true`) |
+
+### 4. Apply migrations
+```bash
+python manage.py migrate
+```
+
+### 5. Run the server
+```bash
+python manage.py runserver
+```
+The API is at `http://127.0.0.1:8000/api/`. Every request is logged in the console by the custom middleware:
+```
+[RequestLog] POST   /api/workspaces/        -> 201  (18.42 ms)
+```
+
+---
+
+## API endpoints (17)
+
+| # | Method | Endpoint | Description |
+|---|---|---|---|
+| 1 | POST | `/api/users/` | Create a user |
+| 2 | GET | `/api/users/{id}/` | Get user by ID |
+| 3 | POST | `/api/workspaces/` | Create workspace + owner auto-added as admin (atomic) |
+| 4 | GET | `/api/workspaces/{id}/` | Workspace with member count |
+| 5 | POST | `/api/workspaces/{id}/members/` | Add a member with a role (409 if duplicate) |
+| 6 | GET | `/api/workspaces/{id}/members/` | List members with roles |
+| 7 | GET | `/api/workspaces/{id}/summary/` | Doc count, member count, total comments |
+| 8 | POST | `/api/documents/` | Create document + first version (atomic) |
+| 9 | PUT | `/api/documents/{id}/` | Update content, saves new version |
+| 10 | GET | `/api/documents/` | List/filter docs (workspace, status, tag, title search) |
+| 11 | GET | `/api/documents/{id}/versions/` | All versions in order |
+| 12 | GET | `/api/documents/{id}/stats/` | Version, comment, contributor counts |
+| 13 | POST | `/api/documents/{id}/tags/` | Add tags to a document |
+| 14 | POST | `/api/comments/` | Add a top-level comment or reply |
+| 15 | GET | `/api/comments/?document={id}` | Threaded comments for a document |
+| 16 | POST | `/api/tags/` | Create a tag |
+| 17 | GET | `/api/audit-logs/` | Audit logs filtered by actor and date range |
+
+### Sample requests
+
+**Create user**
+```json
+POST /api/users/
+{ "first_name": "Aryam", "last_name": "Shrivastava", "email": "aryam@example.com", "phone": "+919876543210" }
+```
+
+**Create workspace**
+```json
+POST /api/workspaces/
+{ "name": "Team Alpha", "owner": "<user_uuid>" }
+```
+
+**Add member**
+```json
+POST /api/workspaces/<workspace_uuid>/members/
+{ "user": "<user_uuid>", "role": "editor" }
+```
+
+### Query parameters
+- `GET /api/users/?search=&created_after=YYYY-MM-DD&created_before=YYYY-MM-DD`
+- `GET /api/workspaces/?name=&is_active=true&owner=<uuid>&member=<uuid>&min_members=2&created_after=&created_before=`
+- `GET /api/workspaces/{id}/members/?role=admin,editor&joined_after=YYYY-MM-DD&search=`
+
+### Error format
+Every error returns JSON with an `error` message and the correct status code:
+`400` validation, `404` not found, `409` conflict (e.g. duplicate workspace member).
+
+---
+
+## How the requirements are met
+
+| Requirement | Where |
+|---|---|
+| UUID PKs, TextChoices, UniqueConstraint, M2M, self-FK | `core/models.py` |
+| Workspace + admin member + AuditLog in one `transaction.atomic()` | `WorkspaceViewSet.create` |
+| IntegrityError -> 409 on duplicate member | `WorkspaceViewSet._add_member` |
+| DoesNotExist handled explicitly | `_get_workspace_or_404`, `_add_member`, `core/exceptions.py` |
+| `annotate()` / `aggregate()` with Count | workspace detail, summary, document stats |
+| `select_related` | workspace queryset, member list |
+| `values_list()` | `?member=` filter, summary breakdowns |
+| Custom validation | `UserSerializer` (email/phone), `WorkspaceSerializer` (name/owner), `AddMemberSerializer` |
+| SerializerMethodField | `full_name`, `member_count`, comment `replies` |
+| Request logging middleware | `core/middleware.py`, registered in `settings.MIDDLEWARE` |
+| post_save signal -> AuditLog | `core/signals.py`, connected in `CoreConfig.ready()` |
+
+### Rollback demo
+```
+POST /api/workspaces/?simulate_failure=true
+{ "name": "Rollback Test", "owner": "<user_uuid>" }
+```
+The workspace row is inserted, then an error is raised before the admin member is created.
+The response shows `"workspace_exists_after_rollback": false`, and the console prints the ROLLBACK line.
+
+---
+
+## Team
+| Member | Responsibility |
+|---|---|
+| Aryam Shrivastava | Project setup, models, migrations, middleware, Users, Workspaces |
+| _name_ | Documents, versions, signals |
+| _name_ | Comments, Tags, Audit Logs, Postman collection |
