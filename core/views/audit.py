@@ -16,12 +16,15 @@ from core.serializers.audit import AuditLogSerializer
 
 def _range_bound(value, is_end):
     """Parse a date or datetime query value. Date-only end bounds include the whole day."""
-    parsed = parse_datetime(value)
-    if parsed is None:
-        day = parse_date(value)
-        if day is None:
-            return None
-        parsed = datetime.combine(day, time.max if is_end else time.min)
+    try:
+        parsed = parse_datetime(value)
+        if parsed is None:
+            day = parse_date(value)
+            if day is None:
+                return None
+            parsed = datetime.combine(day, time.max if is_end else time.min)
+    except ValueError:
+        return None
     if timezone.is_naive(parsed):
         parsed = timezone.make_aware(parsed)
     return parsed

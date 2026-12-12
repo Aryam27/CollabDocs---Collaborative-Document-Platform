@@ -35,6 +35,10 @@
     {
       "key": "other_comment_id",
       "value": ""
+    },
+    {
+      "key": "second_document_id",
+      "value": ""
     }
   ],
   "item": [
@@ -853,6 +857,82 @@
               "raw": "{\n  \"document\": \"00000000-0000-0000-0000-000000000000\",\n  \"author\": \"{{user_id}}\",\n  \"content\": \"This document does not exist.\"\n}"
             }
           }
+        },
+        {
+          "name": "Create second document (for cross-document test)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/documents/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Second Document\",\n  \"content\": \"Used to test cross-document replies.\",\n  \"status\": \"draft\",\n  \"workspace\": \"{{workspace_id}}\",\n  \"created_by\": \"{{user_id}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('second_document_id', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create comment on second document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/comments/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"document\": \"{{second_document_id}}\",\n  \"author\": \"{{user_id}}\",\n  \"content\": \"Comment on the second document.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('other_comment_id', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Create reply - parent on another document (400)",

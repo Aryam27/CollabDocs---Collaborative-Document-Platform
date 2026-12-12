@@ -33,7 +33,7 @@ class TagSerializer(serializers.ModelSerializer):
         return annotated if annotated is not None else obj.documents.count()
 
     def validate_name(self, value):
-        value = value.strip()
+        value = value.strip().lower()
         if len(value) < 2:
             raise serializers.ValidationError("Tag name must be at least 2 characters.")
         if len(value) > 100:
