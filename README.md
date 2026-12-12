@@ -121,6 +121,18 @@ POST /api/workspaces/<workspace_uuid>/members/
 { "user": "<user_uuid>", "role": "editor" }
 ```
 
+**Create document**
+```json
+POST /api/documents/
+{
+  "title": "API Spec Draft",
+  "content": "Initial draft for collaboration notes.",
+  "status": "draft",
+  "workspace": "<workspace_uuid>",
+  "created_by": "<user_uuid>"
+}
+```
+
 ### Query parameters
 - `GET /api/users/?search=&created_after=YYYY-MM-DD&created_before=YYYY-MM-DD`
 - `GET /api/workspaces/?name=&is_active=true&owner=<uuid>&member=<uuid>&min_members=2&created_after=&created_before=`
@@ -181,12 +193,22 @@ All endpoints were tested in Postman. Screenshots are in `docs/screenshots/`.
 | List members (200) | ![List members](docs/screenshots/workspaces/06-list-members-200.png) |
 | Workspace summary (200) | ![Summary](docs/screenshots/workspaces/07-summary-200.png) |
 
+### Documents
+| Request | Screenshot |
+|---|---|
+| Create document (201) | ![Create document](docs/screenshots/documents_ss/01_create_document.png) |
+| List documents (200) | ![List documents](docs/screenshots/documents_ss/02_list_documents.png) |
+| Update document (200) | ![Update document](docs/screenshots/documents_ss/03_update_document.png) |
+| Get document versions (200) | ![Get document versions](docs/screenshots/documents_ss/04_get_version.png) |
+| Get document stats (200) | ![Get document stats](docs/screenshots/documents_ss/05_document_stats.png) |
+| Get document with non-existing document ID (404) | ![Get document with non-existing document ID](docs/screenshots/documents_ss/06_non-exixting_documentid.png) |
+
 ---
 
 ## Team
 | Member | Responsibility |
 |---|---|
 | Aryam Shrivastava | Project setup, all models and migrations, middleware, Users and Workspaces APIs |
-| Ishwari Kulkarni | _to be updated_ |
+| Ishwari Kulkarni | Document API |
 | Mukul Gharpure | _to be updated_ |
 | Mandavi Srivastava | _to be updated_ |
