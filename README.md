@@ -158,9 +158,35 @@ The response shows `"workspace_exists_after_rollback": false`, and the console p
 
 ---
 
+## Screenshots
+
+All endpoints were tested in Postman. Screenshots are in `docs/screenshots/`.
+
+### Users
+| Request | Screenshot |
+|---|---|
+| Create user (201) | ![Create user](docs/screenshots/users/0-create-user-201.png) |
+| Create second user (201) | ![Create second user](docs/screenshots/users/01-create-second-user-201.png) |
+| Create user, invalid data (400) | ![Invalid user](docs/screenshots/users/02-create-user-invalid-400.png) |
+| Get user by ID (200) | ![Get user](docs/screenshots/users/03-get-user-200.png) |
+
+### Workspaces
+| Request | Screenshot |
+|---|---|
+| Create workspace, atomic (201) | ![Create workspace](docs/screenshots/workspaces/01-create-workspace-201.png) |
+| Rollback demo (500) | ![Rollback](docs/screenshots/workspaces/02-rollback-500.png) |
+| Get workspace with member count (200) | ![Get workspace](docs/screenshots/workspaces/03-get-workspace-200.png) |
+| Add member (201) | ![Add member](docs/screenshots/workspaces/04-add-member-201.png) |
+| Duplicate member (409) | ![Duplicate member](docs/screenshots/workspaces/05-duplicate-member-409.png) |
+| List members (200) | ![List members](docs/screenshots/workspaces/06-list-members-200.png) |
+| Workspace summary (200) | ![Summary](docs/screenshots/workspaces/07-summary-200.png) |
+
+---
+
 ## Team
 | Member | Responsibility |
 |---|---|
-| Aryam Shrivastava | Project setup, models, migrations, middleware, Users, Workspaces |
-| _name_ | Documents, versions, signals |
-| _name_ | Comments, Tags, Audit Logs, Postman collection |
+| Aryam Shrivastava | Project setup, all models and migrations, middleware, Users and Workspaces APIs |
+| Ishwari Kulkarni | _to be updated_ |
+| Mukul Gharpure | _to be updated_ |
+| Mandavi Srivastava | _to be updated_ |
