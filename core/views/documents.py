@@ -1,5 +1,7 @@
 """Documents endpoints: OWNER P3."""
 
+import uuid
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
@@ -38,7 +40,12 @@ class DocumentViewSet(viewsets.ModelViewSet):
             if statuses:
                 qs = qs.filter(status__in=statuses)
         if tag := params.get("tag"):
-            qs = qs.filter(Q(tags__id=tag) | Q(tags__name__iexact=tag))
+            try:
+                uuid.UUID(tag)
+            except ValueError:
+                qs = qs.filter(tags__name__iexact=tag)
+            else:
+                qs = qs.filter(tags__id=tag)
         if created_by := params.get("created_by"):
             qs = qs.filter(created_by_id=created_by)
         if updated_after := params.get("updated_after"):
