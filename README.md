@@ -225,6 +225,7 @@ checks, including the expected validation and duplicate-conflict responses.
 | Get document versions (200) | ![Get document versions](docs/screenshots/documents_ss/04_get_version.png) |
 | Get document stats (200) | ![Get document stats](docs/screenshots/documents_ss/05_document_stats.png) |
 | Get document with non-existing document ID (404) | ![Get document with non-existing document ID](docs/screenshots/documents_ss/06_non-exixting_documentid.png) |
+| Add tags to document (200) | ![Add tags to document](docs/screenshots/documents_ss/07_add_tags.png) |
 
 ### Comments
 | Request | Screenshot |
